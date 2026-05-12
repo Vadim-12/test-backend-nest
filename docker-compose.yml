@@ -1,0 +1,61 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  producer:
+    build:
+      context: .
+      dockerfile: apps/producer/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+      RABBITMQ_EXCHANGE: events.exchange
+      RABBITMQ_ROUTING_KEY: events.notify
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+
+  consumer:
+    build:
+      context: .
+      dockerfile: apps/consumer/Dockerfile
+    environment:
+      NODE_ENV: production
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+      RABBITMQ_QUEUE: events.queue
+      RABBITMQ_EXCHANGE: events.exchange
+      RABBITMQ_ROUTING_KEY: events.notify
+      TELEGRAM_NOTIFIER_BASE_URL: http://telegram-notifier:3002
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      telegram-notifier:
+        condition: service_started
+
+  telegram-notifier:
+    build:
+      context: .
+      dockerfile: apps/telegram-notifier/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 3002
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_DEFAULT_CHAT_ID: ${TELEGRAM_DEFAULT_CHAT_ID:-}
+    ports:
+      - "3002:3002"
+

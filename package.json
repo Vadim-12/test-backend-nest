@@ -1,0 +1,31 @@
+{
+  "name": "nest-microservices-rabbit-telegram",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run -w @app/contracts build && npm run -w @app/rabbitmq build && npm run -w @app/telegram-notifier build && npm run -w @app/consumer build && npm run -w @app/producer build",
+    "lint": "npm run -ws lint",
+    "test": "npm run -ws test",
+    "test:e2e": "npm run -ws test:e2e",
+    "format": "npm run -ws format",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down -v"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@nestjs/schematics": "^11.0.0",
+    "@nestjs/testing": "^11.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "jest": "^30.0.0",
+    "prettier": "^3.6.0",
+    "rimraf": "^6.0.1",
+    "ts-jest": "^29.4.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.0"
+  }
+}
+
